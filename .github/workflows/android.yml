@@ -1,0 +1,48 @@
+name: Build NOVA OS APK
+
+on:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract and Build APK
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          mkdir extracted
+          unzip "$ZIP_FILE" -d extracted
+          PROJECT=$(find extracted -name settings.gradle.kts -printf '%h\n' | head -n 1)
+          cd "$PROJECT"
+          gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-OS-APK
+          path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
